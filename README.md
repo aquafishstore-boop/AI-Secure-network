@@ -8,6 +8,7 @@ This prototype demonstrates a 4-tier decentralized system for autonomous economi
 2. **Ledger Node** - Blockchain integration for state verification
 3. **Inference Node** - Off-chain privacy-preserving computation (TEE simulation)
 4. **Autonomous Agent** - Microagent runtime for autonomous task execution
+5. **Moderation Node** - Trust & safety gate; blocks harmful agents/content and reports incidents
 
 ## Architecture
 
@@ -29,6 +30,9 @@ This prototype demonstrates a 4-tier decentralized system for autonomous economi
 ## Quick Start
 
 ```bash
+# Optional: copy environment defaults
+cp .env.example .env
+
 # Build and start all services
 docker compose up --build -d
 
@@ -58,9 +62,18 @@ docker compose logs -f
 - Ethereum-compatible RPC endpoint
 - State verification for agent outputs
 
+### Moderation Node (`services/moderation/`)
+- Scans agents before registration and all content uploads
+- Blocks malware, terror, CSAM, and illegal communications
+- Files incident reports and notifies configured authorities
+
+See [`MODERATION.md`](MODERATION.md) for trust & safety configuration.
+
 ## Configuration
 
-All services are configured via environment variables in `docker-compose.yml`.
+All services are configured via environment variables in `docker-compose.yml`. Copy `.env.example` to `.env` for local overrides.
+
+See [`AGENT_SPEC.md`](AGENT_SPEC.md) for service API and agent loop details.
 
 ## Development
 

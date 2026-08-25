@@ -17,6 +17,31 @@ services:
       retries: 5
       start_period: 5s
 
+  moderation-node:
+    build:
+      context: ./services/moderation
+      dockerfile: Dockerfile
+    container_name: moderation-node
+    environment:
+      - REPORTS_PATH=/data/reports
+      - AUTHORITY_JURISDICTION=LOCAL
+      - LOCAL_POLICE_CONTACT=local-police-intake@example.gov
+      - LOCAL_POLICE_API_URL=
+      - NCMEC_API_URL=
+      - NOTIFY_USER_ON_REPORT=true
+    volumes:
+      - moderation_reports:/data/reports
+    ports:
+      - "8004:8004"
+    networks:
+      - deai-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8004/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
   pds-node:
     build:
       context: ./services/pds
@@ -25,12 +50,15 @@ services:
     environment:
       - STORAGE_PATH=/data/store
       - LEDGER_URL=http://ledger-node:8545
+      - MODERATION_URL=http://moderation-node:8004
     volumes:
       - pds_data:/data/store
     ports:
       - "8001:8001"
     depends_on:
       ledger-node:
+        condition: service_healthy
+      moderation-node:
         condition: service_healthy
     networks:
       - deai-network
@@ -49,8 +77,12 @@ services:
     environment:
       - PORT=8002
       - PRIVACY_MODE=TEE_SIMULATION
+      - MODERATION_URL=http://moderation-node:8004
     ports:
       - "8002:8002"
+    depends_on:
+      moderation-node:
+        condition: service_healthy
     networks:
       - deai-network
     healthcheck:
@@ -67,11 +99,14 @@ services:
     container_name: uagent-node
     environment:
       - PORT=8003
+      - AGENT_ENDPOINT=http://localhost:8003/submit
       - PDS_URL=http://pds-node:8001
       - INFERENCE_URL=http://inference-node:8002
       - LEDGER_URL=http://ledger-node:8545
+      - MODERATION_URL=http://moderation-node:8004
       - AGENT_NAME=solver_agent_alpha
       - AGENT_SEED=agent_secret_seed_phrase_deai
+      - AGENT_SOURCE_PATH=/app/agent.py
     ports:
       - "8003:8003"
     depends_on:
@@ -81,8 +116,16 @@ services:
         condition: service_healthy
       ledger-node:
         condition: service_healthy
+      moderation-node:
+        condition: service_healthy
     networks:
       - deai-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; s=socket.create_connection(('127.0.0.1',8003),2); s.close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
 networks:
   deai-network:
@@ -90,3 +133,4 @@ networks:
 
 volumes:
   pds_data:
+  moderation_reports:

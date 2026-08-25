@@ -12,6 +12,9 @@
 git clone <repo-url> deai-prototype
 cd deai-prototype
 
+# Optional: copy environment defaults
+cp .env.example .env
+
 # Build and start all services
 docker compose up --build -d
 
