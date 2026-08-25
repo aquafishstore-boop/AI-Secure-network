@@ -1,0 +1,92 @@
+services:
+  ledger-node:
+    build:
+      context: ./services/ledger
+      dockerfile: Dockerfile
+    container_name: ledger-node
+    environment:
+      - PORT=8545
+    ports:
+      - "8545:8545"
+    networks:
+      - deai-network
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8545/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  pds-node:
+    build:
+      context: ./services/pds
+      dockerfile: Dockerfile
+    container_name: pds-node
+    environment:
+      - STORAGE_PATH=/data/store
+      - LEDGER_URL=http://ledger-node:8545
+    volumes:
+      - pds_data:/data/store
+    ports:
+      - "8001:8001"
+    depends_on:
+      ledger-node:
+        condition: service_healthy
+    networks:
+      - deai-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  inference-node:
+    build:
+      context: ./services/inference
+      dockerfile: Dockerfile
+    container_name: inference-node
+    environment:
+      - PORT=8002
+      - PRIVACY_MODE=TEE_SIMULATION
+    ports:
+      - "8002:8002"
+    networks:
+      - deai-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  uagent-node:
+    build:
+      context: ./services/agent
+      dockerfile: Dockerfile
+    container_name: uagent-node
+    environment:
+      - PORT=8003
+      - PDS_URL=http://pds-node:8001
+      - INFERENCE_URL=http://inference-node:8002
+      - LEDGER_URL=http://ledger-node:8545
+      - AGENT_NAME=solver_agent_alpha
+      - AGENT_SEED=agent_secret_seed_phrase_deai
+    ports:
+      - "8003:8003"
+    depends_on:
+      pds-node:
+        condition: service_healthy
+      inference-node:
+        condition: service_healthy
+      ledger-node:
+        condition: service_healthy
+    networks:
+      - deai-network
+
+networks:
+  deai-network:
+    driver: bridge
+
+volumes:
+  pds_data:
