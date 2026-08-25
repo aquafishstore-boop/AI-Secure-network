@@ -32,12 +32,6 @@ class ScanResult:
     content_hash: str = ""
 
 
-# Known-bad content hashes (simulated PhotoDNA-style blocklist; demo entries only).
-BLOCKED_CONTENT_HASHES: set[str] = {
-    "deadbeef00000000000000000000000000000000000000000000000000000001",
-    "a1b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef123456",
-}
-
 MALWARE_PATTERNS: list[tuple[str, str, str]] = [
     (r"\bos\.system\s*\(", "MAL001", "Shell execution via os.system"),
     (r"\bsubprocess\.(call|Popen|run)\s*\(", "MAL002", "Subprocess execution"),
@@ -86,16 +80,6 @@ def _match_patterns(text: str, patterns: list[tuple[str, str]], category: Violat
 def scan_content(content: str) -> ScanResult:
     content_hash = hashlib.sha256(content.encode()).hexdigest()
     findings: list[ScanFinding] = []
-
-    if content_hash in BLOCKED_CONTENT_HASHES:
-        findings.append(
-            ScanFinding(
-                category=ViolationCategory.ILLEGAL_IMAGERY,
-                rule_id="IMG001",
-                description="Content matches known illegal imagery hash blocklist",
-                severity="critical",
-            )
-        )
 
     findings.extend(_match_patterns(content, TERROR_PATTERNS, ViolationCategory.TERRORISM, "critical"))
     findings.extend(_match_patterns(content, CSAM_PATTERNS, ViolationCategory.CSAM, "critical"))

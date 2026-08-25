@@ -7,7 +7,7 @@ The `moderation-node` service is the trust & safety gate for the DEAI prototype.
 | Gate | Trigger | Checks |
 |------|---------|--------|
 | Agent registration | Agent startup (`POST /scan/agent`) | Malware patterns, shell execution, obfuscation, cryptominers, terror/CSAM/illegal comms keywords |
-| PDS upload | Every `POST /store` | Illegal content, terror, CSAM indicators, hash blocklist |
+| PDS upload | Every `POST /store` | Illegal content, terror, CSAM indicators (pattern matching) |
 | Inference | Every `POST /compute` with `content` | Same as PDS content scan |
 
 ## Violation Response
@@ -43,9 +43,9 @@ NOTIFY_USER_ON_REPORT=true
 
 ## Production Requirements
 
-This prototype uses pattern matching and hash blocklists for demonstration. Production deployments must additionally:
+This prototype uses pattern matching for demonstration. Production deployments must additionally:
 
-- Integrate certified CSAM hash matching (e.g. PhotoDNA, CSAI Match)
+- Integrate certified CSAM hash matching (e.g. PhotoDNA, CSAI Match) via external services — not simulated in this prototype
 - Use official reporting APIs (NCMEC CyberTipline, IWF, national hotlines)
 - Add human review workflows for edge cases
 - Comply with local legal obligations (GDPR, mandatory reporting laws)

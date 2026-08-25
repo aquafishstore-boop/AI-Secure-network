@@ -9,6 +9,10 @@ This prototype demonstrates a 4-tier decentralized system for autonomous economi
 3. **Inference Node** - Off-chain privacy-preserving computation (TEE simulation)
 4. **Autonomous Agent** - Microagent runtime for autonomous task execution
 5. **Moderation Node** - Trust & safety gate; blocks harmful agents/content and reports incidents
+6. **Storage Node** - Simulated blob storage for inference artifacts
+7. **Application Node** - App registry and inference job queue
+8. **Crypto Node** - DEAI token rewards and worker wallets
+9. **Work Node** - Executes inference jobs and earns tokens
 
 ## Architecture
 
@@ -68,6 +72,20 @@ docker compose logs -f
 - Files incident reports and notifies configured authorities
 
 See [`MODERATION.md`](MODERATION.md) for trust & safety configuration.
+
+### Storage Node (`services/storage/`)
+- Simulated distributed blob storage for inference inputs and outputs
+
+### Application Node (`services/application/`)
+- Registers AI applications and queues inference jobs
+
+### Crypto Node (`services/crypto/`)
+- DEAI token wallets, staking, and per-inference reward payouts
+
+### Work Node (`services/worknode/`)
+- Polls for jobs, runs inference, stores results, and earns DEAI tokens
+
+See [`WORK_ECONOMY.md`](WORK_ECONOMY.md) for the inference earning workflow.
 
 ## Configuration
 

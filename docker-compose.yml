@@ -127,6 +127,100 @@ services:
       retries: 5
       start_period: 20s
 
+  storage-node:
+    build:
+      context: ./services/storage
+      dockerfile: Dockerfile
+    container_name: storage-node
+    environment:
+      - STORAGE_ROOT=/data/blobs
+    volumes:
+      - storage_blobs:/data/blobs
+    ports:
+      - "8005:8005"
+    networks:
+      - deai-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8005/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  application-node:
+    build:
+      context: ./services/application
+      dockerfile: Dockerfile
+    container_name: application-node
+    environment:
+      - STORAGE_URL=http://storage-node:8005
+      - MODERATION_URL=http://moderation-node:8004
+    ports:
+      - "8006:8006"
+    depends_on:
+      storage-node:
+        condition: service_healthy
+      moderation-node:
+        condition: service_healthy
+    networks:
+      - deai-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8006/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  crypto-node:
+    build:
+      context: ./services/crypto
+      dockerfile: Dockerfile
+    container_name: crypto-node
+    environment:
+      - LEDGER_URL=http://ledger-node:8545
+      - TOKEN_SYMBOL=DEAI
+      - REWARD_PER_INFERENCE=0.25
+      - STAKE_BONUS_RATE=0.05
+    ports:
+      - "8007:8007"
+    depends_on:
+      ledger-node:
+        condition: service_healthy
+    networks:
+      - deai-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8007/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  work-node:
+    build:
+      context: ./services/worknode
+      dockerfile: Dockerfile
+    container_name: work-node
+    environment:
+      - WORKER_ID=worker-alpha-01
+      - APPLICATION_URL=http://application-node:8006
+      - STORAGE_URL=http://storage-node:8005
+      - INFERENCE_URL=http://inference-node:8002
+      - CRYPTO_URL=http://crypto-node:8007
+      - POLL_INTERVAL=10
+      - SEED_DEMO_JOB=true
+    depends_on:
+      application-node:
+        condition: service_healthy
+      storage-node:
+        condition: service_healthy
+      inference-node:
+        condition: service_healthy
+      crypto-node:
+        condition: service_healthy
+    networks:
+      - deai-network
+    restart: unless-stopped
+
 networks:
   deai-network:
     driver: bridge
@@ -134,3 +228,4 @@ networks:
 volumes:
   pds_data:
   moderation_reports:
+  storage_blobs:
